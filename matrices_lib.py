@@ -66,7 +66,7 @@ class Matriz:
             raise ValueError(f"❌ {operacion}: La matriz debe ser cuadrada. Actual: {self.shape}")
         return True
 
-    def _es_vector(self, operacion):
+    def es_vector(self, operacion):
         """Valida que la matriz sea un vector (1xN o Nx1)""" # Changed to private helper method
         if not (self.filas == 1 or self.columnas == 1):
             raise ValueError(f"❌ {operacion}: La matriz debe ser un vector (1xN o Nx1). Actual: {self.shape}")
@@ -165,12 +165,12 @@ class Matriz:
         """Producto punto (producto interno) entre dos vectores fila o columna"""
         
         try:
-            self._es_vector("Producto punto") 
-            otra._es_vector("Producto punto")
+            self.es_vector("Producto punto") 
+            otra.es_vector("Producto punto")
             
             # Convertir a vectores para el producto punto
-            vec_A = self.matriz_sympy.T if self.cols == 1 else self.matriz_sympy
-            vec_B = otra.matriz_sympy.T if otra.cols == 1 else otra.matriz_sympy
+            vec_A = self.matriz_sympy.T if self.columnas == 1 else self.matriz_sympy
+            vec_B = otra.matriz_sympy.T if otra.columnas == 1 else otra.matriz_sympy
         
             # Asegurar misma dimensión
             if vec_A.cols != vec_B.cols:
@@ -189,26 +189,6 @@ class Matriz:
         except Exception as e:
             print(f"❌ Error en producto punto: {e}")
     
-    def renglon(self, row_index):
-        """Devuelve un renglón específico como un nuevo objeto Matriz (1xN)"""
-        print(f"\n🎯 OBTENER RENGLÓN {row_index}")
-        self.display("Matriz original")
-        
-        try:
-            # Validar índice de fila
-            if row_index < 0 or row_index >= self.filas:
-                raise ValueError(f"Índice de fila inválido: {row_index}. Rango válido: 0-{self.filas-1}")
-            
-            # Extraer fila específica
-            row = self.matriz_sympy.row(row_index)
-            row_matrix = Matrix([list(row)])  # Convertir a matriz 1xN
-            resultado = Matriz._desde_sympy(row_matrix)
-            
-            return resultado
-            
-        except Exception as e:
-            print(f"❌ Error obteniendo renglón: {e}")  
-
     def suma_renglon(self, row_index=None):
         """Suma de elementos de un renglón específico o de todos los renglones"""
         print(f"\n🎯 SUMA DE RENGLÓN{'S' if row_index is None else ''}")
@@ -297,13 +277,6 @@ class Matriz:
             print(f"❌ Error en producto de renglón: {e}")
   
     def suma_entre_renglones(self, r1, r2, escalar=1):
-        """
-        Operación elemental 3: Sustitución (índices base 1).
-        Suma un múltiplo de un renglón a OTRO renglón. R_r1 = R_r1 + escalar * R_r2.
-        Devuelve una nueva matriz con el resultado.
-        """
-        print(f"\n🎯 SUSTITUCIÓN DE RENGLÓN: R{r1} = R{r1} + ({escalar})*R{r2}")
-        self.display("Matriz Original")
         try:
             # Validar que los índices no sean iguales
             if r1 == r2: # Changed to 1-indexed
@@ -316,8 +289,17 @@ class Matriz:
             # Crear una copia para no modificar la matriz original
             copia = self.matriz_sympy.copy()
             
-            # Realizar la operación de fila (usando índices base 0 para sympy).
-            copia.row_op(r1 - 1, lambda row_vec, i: row_vec + escalar * copia.row(r2 - 1)) # Changed to 1-indexed
+            # Normalizar escalar a sympy
+            esc = sympify(escalar)
+
+            # Obtener filas source y target como matrices 1×n
+            source_row = copia.row(r2 - 1)
+            target_row = copia.row(r1 - 1)
+
+            # Calcular nueva fila (1×n) y asignarla elemento a elemento
+            nueva_fila = target_row + esc * source_row
+            for j in range(copia.cols):
+                copia[r1 - 1, j] = nueva_fila[0, j]
 
             return Matriz._desde_sympy(copia)
 
@@ -330,9 +312,7 @@ class Matriz:
         Multiplica un renglón por un escalar no nulo. R_r = escalar * R_r.
         Devuelve una nueva matriz con el resultado.
         """
-        print(f"\n🎯 MULTIPLICAR RENGLÓN POR ESCALAR: R{r} = ({escalar})*R{r}")
-        self.display("Matriz Original") # Added for consistency
-
+      
         try:
             # Validar que el escalar no sea cero
             if sympify(escalar) == 0:
@@ -343,7 +323,7 @@ class Matriz:
                 raise ValueError(f"Índice de renglón fuera de rango. Válido: 1 a {self.filas}")
 
             copia = self.matriz_sympy.copy()
-            copia.row_op(r, lambda row_vec, i: row_vec * escalar)
+            copia.row_op(r - 1, lambda row_vec, i: row_vec * escalar)
 
             return Matriz._desde_sympy(copia)
         except Exception as e:
