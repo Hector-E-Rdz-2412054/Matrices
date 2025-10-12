@@ -53,7 +53,6 @@ class Matriz:
             # Si no se puede convertir a float, devolver su representación string
             return str(element)
 
-
     def _es_matriz(self, operacion, otra):
         if not isinstance(otra, Matriz):
             raise TypeError(f"La operación {operacion} requiere otra Matriz")
@@ -174,7 +173,6 @@ class Matriz:
 
             resultado_sympy = escalar * self.matriz_sympy
             resultado = Matriz._desde_sympy(resultado_sympy)
-            
             return resultado
 
         except Exception as e:
@@ -208,50 +206,8 @@ class Matriz:
         except Exception as e:
             raise e
 
-   
-
-    def suma_renglon(self, row_index=None):
-        """Suma de elementos de un renglón específico o de todos los renglones"""
-        print(f"\n🎯 SUMA DE RENGLÓN{'S' if row_index is None else ''}")
-        self.display("Matriz original")
-
-        try:
-            if row_index is not None:
-                # Validar índice de fila
-                if row_index < 0 or row_index >= self.filas:
-                    raise ValueError(f"Índice de fila inválido: {row_index}. Rango válido: 0-{self.filas-1}")
-
-                # Sumar fila específica
-                row = self.matriz_sympy.row(row_index)
-                row_sum = sum(row)
-                calculation = " + ".join(str(elem) for elem in row)
-
-                print(f"Fila {row_index}: [{calculation}] = {row_sum}")
-                print(f"📊 Suma de fila {row_index}: {row_sum}")
-                return row_sum
-
-            else:
-                # Sumar todas las filas
-                row_sums = []
-                print("Sumas por fila:")
-
-                for i in range(self.filas):
-                    row = self.matriz_sympy.row(i)
-                    row_sum = sum(row)
-                    calculation = " + ".join(str(elem) for elem in row)
-                    row_sums.append(row_sum)
-                    print(f"  Fila {i}: [{calculation}] = {row_sum}")
-
-                print(f"📊 Vector de sumas por fila: {row_sums}")
-                return row_sums
-
-        except Exception as e:
-            raise e
-
     def producto_renglon(self, row_index=None):
         """Producto de elementos de un renglón específico o de todos los renglones"""
-        print(f"\n🎯 PRODUCTO DE RENGLÓN{'S' if row_index is None else ''}")
-        self.display("Matriz original")
 
         try:
             if row_index is not None:
@@ -333,8 +289,7 @@ class Matriz:
         Multiplica un renglón por un escalar no nulo. R_r = escalar * R_r.
         Devuelve una nueva matriz con el resultado.
         """
-        print(f"\n🎯 MULTIPLICAR RENGLÓN POR ESCALAR: R{r} = ({escalar})*R{r}")
-        self.display("Matriz Original") # Added for consistency
+       
 
         try:
             # Validar que el escalar no sea cero
@@ -346,7 +301,7 @@ class Matriz:
                 raise ValueError(f"Índice de renglón fuera de rango. Válido: 1 a {self.filas}")
 
             copia = self.matriz_sympy.copy()
-            copia.row_op(r, lambda row_vec, i: row_vec * escalar)
+            copia.row_op(r - 1, lambda row_vec, i: row_vec * escalar)
 
             return Matriz._desde_sympy(copia)
         except Exception as e:
@@ -361,7 +316,8 @@ class Matriz:
         except Exception as e:
             raise e
 
-   
+    
+
     #Muestra la matriz
     def display(self, title="Matriz"):
         if title!="":
@@ -369,7 +325,8 @@ class Matriz:
 
         _matriz_a_string = self._matriz_a_string(self.matriz_sympy)
         print(_matriz_a_string)
-       
+
+
     def _matriz_a_string(self, matriz_sympy):
         """Convierte una matriz de sympy a un string formateado con varias líneas."""
         matrix_list = matriz_sympy.tolist()
@@ -395,10 +352,11 @@ class Matriz:
             matriz_str_completa += row_str + ("\n" if i < len(matrix_list) - 1 else "")
 
         return matriz_str_completa
+
     def __str__(self):
         """Representación string de la matriz"""
         rows_str_list = []
         for row in self.matriz_sympy.tolist():
-            row_elementos = [self._element_to_string(elem) for elem in row]
+            row_elementos = [Matriz.elemento_a_str(elem) for elem in row]
             rows_str_list.append("[" + ", ".join(row_elementos) + "]")
         return " ".join(rows_str_list)
